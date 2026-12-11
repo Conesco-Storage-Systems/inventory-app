@@ -23,7 +23,7 @@ export default function StartingPointEditor({ value, onSave }: StartingPointEdit
 
   return (
     <div className="starting-point-field">
-      <span className="starting-point-label">Starting point</span>
+      <span className="starting-point-label">Starting Point:</span>
       {editing ? (
         <div className="starting-point-edit-row">
           <input

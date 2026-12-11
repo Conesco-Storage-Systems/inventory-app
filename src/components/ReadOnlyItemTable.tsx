@@ -275,6 +275,9 @@ export default function ReadOnlyItemTable<TKey extends string, TRow extends { ke
           options={filterOptions[openFilterKey] ?? []}
           selected={filters[openFilterKey] ?? new Set()}
           onToggle={(value) => handleToggleValue(openFilterKey, value)}
+          onSelectAll={(selectAll) =>
+            onFilterChange(openFilterKey, selectAll ? new Set(filterOptions[openFilterKey] ?? []) : new Set())
+          }
           onClear={() => onFilterChange(openFilterKey, new Set())}
           onClose={() => setOpenFilterKey(null)}
         />

@@ -1,15 +1,20 @@
 import { useRef, useState } from 'react'
-import { computeRowMaterials } from '../db/computeRowMaterials'
 import { updateRackRowSegments } from '../db/rackRows'
 import type { BayConfiguration, RackRow } from '../models/types'
 
 interface Segment {
   bayConfigId: string
-  bayCount: number
+  // '' while the field is empty, waiting for the user to type a count —
+  // never defaulted to 1, so a new segment starts truly blank.
+  bayCount: number | ''
 }
 
 function blankSegment(firstConfigId: string): Segment {
-  return { bayConfigId: firstConfigId, bayCount: 1 }
+  return { bayConfigId: firstConfigId, bayCount: '' }
+}
+
+function toNumericSegments(segments: Segment[]): Array<{ bayConfigId: string; bayCount: number }> {
+  return segments.map((segment) => ({ ...segment, bayCount: segment.bayCount === '' ? 0 : segment.bayCount }))
 }
 
 interface RackRowDialogProps {
@@ -27,8 +32,17 @@ export default function RackRowDialog({ bayConfigurations, existing, label = 'Ad
   const [transitionOverrides, setTransitionOverrides] = useState<number[]>([])
   const [saving, setSaving] = useState(false)
 
+  // The quantity box always opens blank — even re-editing a row that
+  // already has a saved count — so it's never confused for a pre-filled
+  // default; leaving it blank and saving sets that segment's count to 0.
   function open() {
-    setSegments(existing.segments.length > 0 ? existing.segments : firstConfigId ? [blankSegment(firstConfigId)] : [])
+    setSegments(
+      existing.segments.length > 0
+        ? existing.segments.map((segment) => ({ bayConfigId: segment.bayConfigId, bayCount: '' as const }))
+        : firstConfigId
+          ? [blankSegment(firstConfigId)]
+          : [],
+    )
     setTransitionOverrides(existing.transitionOverrides)
     dialogRef.current?.showModal()
   }
@@ -70,16 +84,16 @@ export default function RackRowDialog({ bayConfigurations, existing, label = 'Ad
     if (segments.length === 0) return
     setSaving(true)
     try {
-      await updateRackRowSegments(existing.id, { name: existing.name, segments, transitionOverrides })
+      await updateRackRowSegments(existing.id, {
+        name: existing.name,
+        segments: toNumericSegments(segments),
+        transitionOverrides,
+      })
       close()
     } finally {
       setSaving(false)
     }
   }
-
-  const configsById = new Map(bayConfigurations.map((c) => [c.id, c]))
-  const previewRow: RackRow = { ...existing, segments, transitionOverrides }
-  const totals = computeRowMaterials(previewRow, configsById)
 
   return (
     <>
@@ -93,9 +107,10 @@ export default function RackRowDialog({ bayConfigurations, existing, label = 'Ad
           <fieldset>
             <legend>Bays</legend>
             {segments.map((segment, index) => (
-              <div key={index}>
+              <div key={index} className="rack-row-segment">
                 <div className="dimension-pair">
                   <select
+                    className="rack-row-bay-field"
                     value={segment.bayConfigId}
                     onChange={(e) => updateSegment(index, { bayConfigId: e.target.value })}
                   >
@@ -106,11 +121,13 @@ export default function RackRowDialog({ bayConfigurations, existing, label = 'Ad
                     ))}
                   </select>
                   <input
+                    className="rack-row-bay-field"
                     type="number"
                     inputMode="numeric"
-                    min={1}
+                    min={0}
                     value={segment.bayCount}
-                    onChange={(e) => updateSegment(index, { bayCount: Number(e.target.value) || 1 })}
+                    placeholder="# of bays"
+                    onChange={(e) => updateSegment(index, { bayCount: e.target.value === '' ? '' : Number(e.target.value) })}
                   />
                   <button type="button" onClick={() => removeSegment(index)}>
                     Remove
@@ -121,6 +138,7 @@ export default function RackRowDialog({ bayConfigurations, existing, label = 'Ad
                   <label>
                     Shared frame between this and the next segment uses:
                     <select
+                      className="rack-row-bay-field"
                       value={transitionOverrides.includes(index) ? 'before' : 'after'}
                       onChange={(e) => {
                         const wantsBefore = e.target.value === 'before'
@@ -144,24 +162,6 @@ export default function RackRowDialog({ bayConfigurations, existing, label = 'Ad
               + Add Bays
             </button>
           </fieldset>
-
-          {segments.length > 0 && (
-            <fieldset>
-              <legend>Computed Totals</legend>
-              <p>
-                Uprights: {totals.uprights.reduce((sum, t) => sum + t.count, 0)} (
-                {totals.uprights.map((t) => `${t.count} ${t.config.name}`).join(', ')})
-              </p>
-              <p>
-                Beams: {totals.beams.reduce((sum, t) => sum + t.count, 0)} (
-                {totals.beams.map((t) => `${t.count} ${t.config.name}`).join(', ')})
-              </p>
-              <p>
-                Wire Decks: {totals.decks.reduce((sum, t) => sum + t.count, 0)} (
-                {totals.decks.map((t) => `${t.count} ${t.config.name}`).join(', ')})
-              </p>
-            </fieldset>
-          )}
 
           <div className="dialog-actions">
             <button type="button" onClick={close} disabled={saving}>

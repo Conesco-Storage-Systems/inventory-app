@@ -1,5 +1,5 @@
 import { useLiveQuery } from 'dexie-react-hooks'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import BlobImage from '../components/BlobImage'
 import ConfirmDeleteDialog from '../components/ConfirmDeleteDialog'
@@ -15,6 +15,7 @@ import {
   listBulletinPosts,
 } from '../db/bulletinBoard'
 import type { BulletinPost } from '../models/types'
+import { markBulletinBoardSeenNow } from '../state/bulletinBoardSeen'
 import { useRole } from '../state/RoleContext'
 import { formatDisplayName } from '../utils/displayName'
 
@@ -135,6 +136,12 @@ export default function BulletinBoard() {
   const [draftBody, setDraftBody] = useState('')
   const [draftPhotos, setDraftPhotos] = useState<File[]>([])
   const [posting, setPosting] = useState(false)
+
+  // Clears the notification badge on every other page's nav tab — opening
+  // this screen is what "seeing" the new activity means.
+  useEffect(() => {
+    markBulletinBoardSeenNow()
+  }, [])
 
   if (!permissions.viewBulletinBoard) {
     return (

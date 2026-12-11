@@ -10,6 +10,17 @@ export async function listBulletinPosts(): Promise<BulletinPost[]> {
   return posts.sort((a, b) => b.createdAt - a.createdAt)
 }
 
+// Drives the notification count on the Bulletin Board nav tab — new posts
+// and new comments both count as "updates," same as an inbox counting new
+// mail and new replies alike.
+export async function countNewBulletinActivity(sinceTimestamp: number): Promise<number> {
+  const [newPosts, newComments] = await Promise.all([
+    db.bulletinPosts.where('createdAt').above(sinceTimestamp).count(),
+    db.bulletinComments.where('createdAt').above(sinceTimestamp).count(),
+  ])
+  return newPosts + newComments
+}
+
 export async function createBulletinPost(body: string): Promise<string> {
   const id = uuidv4()
   const now = Date.now()

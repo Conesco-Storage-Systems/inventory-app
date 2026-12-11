@@ -114,6 +114,26 @@
   color: var(--text-h);
 }
 
+.tab-nav-link--with-badge {
+  position: relative;
+}
+
+.tab-nav-badge {
+  display: inline-block;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  margin-left: 6px;
+  border-radius: 9px;
+  background: #d63b3b;
+  color: #fff;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 18px;
+  text-align: center;
+  vertical-align: middle;
+}
+
 .page-header {
   display: flex;
   align-items: center;
@@ -341,6 +361,28 @@ button:disabled {
   flex-wrap: wrap;
 }
 
+.calculate-totals-row {
+  margin-top: 32px;
+  display: flex;
+  justify-content: center;
+}
+
+.calculate-totals-button {
+  font-size: 18px;
+  font-weight: 600;
+  padding: 16px 32px;
+  border-radius: 8px;
+}
+
+.totals-group {
+  margin-top: 16px;
+}
+
+.totals-group h3 {
+  margin: 0 0 8px;
+  font-size: 16px;
+}
+
 .export-button {
   background: var(--accent-bg);
   border: 1px solid var(--accent-border);
@@ -511,6 +553,13 @@ button:disabled {
   justify-content: flex-start;
   text-align: left;
   white-space: normal;
+}
+
+.column-value-filter-list .filter-checkbox-option--select-all {
+  padding-bottom: 12px;
+  margin-bottom: 4px;
+  border-bottom: 1px solid var(--border);
+  font-weight: 500;
 }
 
 .draggable-column-header {
@@ -1257,6 +1306,238 @@ button:disabled {
   gap: 8px;
 }
 
+/* "Add Bays" popup — the bay-type dropdown, the # of bays box, and the
+   shared-frame dropdown are all the same size as each other, rather than
+   each select shrinking/stretching to its own default. A fixed width
+   (not flex-grow) so it stays the same size inside both the row layout
+   (.dimension-pair) and the column-flex <label> the shared-frame select
+   sits in — align-self keeps that label from stretching it full-width. */
+.rack-row-bay-field {
+  width: 140px;
+  max-width: 100%;
+  align-self: flex-start;
+  font-size: 16px;
+  padding: 8px 10px;
+}
+
+.rack-row-segment {
+  margin-bottom: 16px;
+}
+
+/* Bay Configuration popup only — the Upright/Beam/Wire Deck/Other pickers
+   get a bigger, easier-to-tap dropdown than the app's default select. */
+.bay-config-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.bay-config-select {
+  font-size: 16px;
+  padding: 10px 12px;
+  min-height: 44px;
+  min-width: 220px;
+  flex: 1 1 220px;
+  border-radius: 6px;
+  border: 1px solid var(--border);
+}
+
+/* Bay Configuration popup's item pickers (StandingRackingItemPicker) —
+   big, full-width tappable rows instead of a cramped <select>. */
+.standing-item-picker-menu .location-list {
+  max-height: 260px;
+  overflow-y: auto;
+  margin-bottom: 8px;
+}
+
+.standing-item-picker-option {
+  width: 100%;
+  text-align: left;
+  font-size: 16px;
+  padding: 10px 12px;
+  min-height: 44px;
+  border-radius: 6px;
+  border: 1px solid var(--border);
+  background: none;
+}
+
+.bay-config-subheading {
+  font-weight: 600;
+  margin: 16px 0 8px;
+}
+
+.bay-config-field-label {
+  font-weight: 600;
+  font-size: 14px;
+  margin: 0;
+}
+
+.bay-config-level-heading {
+  font-weight: 700;
+  font-size: 16px;
+  margin: 0;
+}
+
+/* Quantity of Wire Decks — a row of quick-pick buttons (2/3/4/Other)
+   instead of a bare number box; the selected one is highlighted. */
+.bay-config-deck-qty-row {
+  display: flex;
+  gap: 8px;
+  margin: 4px 0;
+}
+
+.bay-config-qty-button {
+  font-size: 16px;
+  padding: 10px 16px;
+  min-height: 44px;
+  border-radius: 6px;
+  border: 1px solid var(--border);
+  background: none;
+}
+
+.bay-config-qty-button--selected {
+  background: var(--accent-bg);
+  border-color: var(--accent-border);
+  color: var(--accent);
+}
+
+/* Row Group dialog's row picker — click to add a row to the back-to-back
+   group, in the order clicked (shown as a leading "1."/"2."/"3."). */
+.row-group-row-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 4px 0 12px;
+}
+
+.row-group-row-button {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 12px;
+  border-radius: 6px;
+  border: 1px solid var(--border);
+  background: none;
+}
+
+.row-group-row-button--selected {
+  background: var(--accent-bg);
+  border-color: var(--accent-border);
+  color: var(--accent);
+}
+
+.row-group-row-position {
+  font-weight: 700;
+}
+
+/* Bay Configuration cards, laid out up to 4 across before wrapping —
+   280px keeps 4 columns on a full-width desktop page without letting a
+   5th squeeze in, and drops to fewer columns on narrower screens. */
+.bay-config-section-header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.row-card-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.row-card-header h2 {
+  margin: 0;
+}
+
+.row-card-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.bay-config-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 16px;
+  margin-bottom: 16px;
+}
+
+/* A Bay Configuration's own card — collapsed to its label (T1, T2...) and
+   a code-only summary line (U1, L1 - B1/D1, L2 - B2/D1); clicking it
+   expands to the full spec of every item it references. */
+.bay-config-card {
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 10px 12px;
+}
+
+.bay-config-card-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.bay-config-card-toggle {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: none;
+  border: none;
+  padding: 0;
+  font: inherit;
+  color: inherit;
+  text-align: center;
+  cursor: pointer;
+}
+
+.bay-config-card-toggle strong {
+  font-size: 15px;
+}
+
+.bay-config-card-details {
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 14px;
+}
+
+.bay-config-card-details p {
+  margin: 0;
+}
+
+/* One level's Beam/Wire Deck/qty block — stacked, not crammed into one
+   row, so each picker reads the same as the standalone Upright box. */
+.bay-config-level {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--border);
+}
+
+.bay-config-level:last-of-type {
+  border-bottom: none;
+}
+
+.standing-item-picker-selected {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  font-size: 16px;
+}
+
 .dimension-x {
   font-size: 16px;
   color: var(--text);
@@ -1470,6 +1751,16 @@ button:disabled {
   gap: 12px;
 }
 
+/* A "Take Photo" button plus its thumbnails, dropped into an actions row
+   (row-card-actions, location-list-actions) as a single flex item that
+   stacks its own contents vertically rather than widening the row. */
+.inline-photo-capture {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+}
+
 .photo-thumbnails {
   display: flex;
   flex-wrap: wrap;
@@ -1490,6 +1781,18 @@ button:disabled {
   height: 100%;
   object-fit: cover;
   display: block;
+}
+
+.blob-file-link {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+  text-align: center;
+  font-size: 0.85rem;
+  padding: 8px;
+  box-sizing: border-box;
 }
 
 .photo-remove {
@@ -2335,7 +2638,8 @@ button.bol-signature-signed {
 .starting-point-label {
   display: block;
   margin-bottom: 8px;
-  font-size: 14px;
+  font-size: 28px;
+  font-weight: 700;
 }
 
 .starting-point-edit-row {

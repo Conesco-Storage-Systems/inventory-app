@@ -85,9 +85,13 @@ interface WireDeckFormProps {
   value: WireDeckDraft
   onChange: (next: WireDeckDraft) => void
   siteId?: string
+  // Lets a specific screen (e.g. Standing Racking's Add Item) drop fields
+  // that don't apply there, without affecting every other place this form
+  // is used (the real Add Item flow, Recount).
+  hideFields?: WireDeckFieldKey[]
 }
 
-export default function WireDeckForm({ value, onChange, siteId }: WireDeckFormProps) {
+export default function WireDeckForm({ value, onChange, siteId, hideFields = [] }: WireDeckFormProps) {
   const { order, locked, setLocked, moveField } = useFieldOrder<WireDeckFieldKey>(
     'wireDeckFieldOrder',
     DEFAULT_WIRE_DECK_FIELD_ORDER,
@@ -279,7 +283,7 @@ export default function WireDeckForm({ value, onChange, siteId }: WireDeckFormPr
         {!locked && <span className="field-order-hint">Drag a section by its handle to reorder.</span>}
       </div>
 
-      {order.map((key) => (
+      {order.filter((key) => !hideFields.includes(key)).map((key) => (
         <DraggableField
           key={key}
           fieldKey={key}

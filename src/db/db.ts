@@ -21,8 +21,10 @@ import type {
   ProjectJobSite,
   ProjectPhoto,
   RackRow,
+  RackRowPhoto,
   Recount,
   RecountLineItem,
+  RowGroup,
   SalesOrderDiscrepancy,
   SalesOrderLineItem,
   SalesOrderSchedule,
@@ -30,6 +32,8 @@ import type {
   SalesQuoteLineItem,
   Site,
   StandingMaterialCount,
+  StandingProjectPhoto,
+  StandingRackingItem,
   Upright,
   WireDeck,
 } from '../models/types'
@@ -66,12 +70,19 @@ class InventoryDB extends Dexie {
   bulletinPostPhotos!: Table<BulletinPostPhoto, string>
   bulletinPostPhotoBlobs!: Table<PhotoBlob, string>
   standingMaterialCounts!: Table<StandingMaterialCount, string>
+  standingSitePhotoBlobs!: Table<PhotoBlob, string>
+  standingProjectPhotos!: Table<StandingProjectPhoto, string>
+  standingProjectPhotoBlobs!: Table<PhotoBlob, string>
   bayConfigurations!: Table<BayConfiguration, string>
   rackRows!: Table<RackRow, string>
+  rackRowPhotos!: Table<RackRowPhoto, string>
+  rackRowPhotoBlobs!: Table<PhotoBlob, string>
+  rowGroups!: Table<RowGroup, string>
   salesOrderDiscrepancies!: Table<SalesOrderDiscrepancy, string>
   processedChangeLogKeys!: Table<{ id: string }, string>
   recounts!: Table<Recount, string>
   recountLineItems!: Table<RecountLineItem, string>
+  standingRackingItems!: Table<StandingRackingItem, string>
 
   constructor() {
     super('ConescoRackingInventory')
@@ -1052,6 +1063,264 @@ class InventoryDB extends Dexie {
       processedChangeLogKeys: 'id',
       recounts: 'id, siteId, status, startedAt',
       recountLineItems: 'id, recountId, siteId, itemType, createdAt',
+    })
+
+    // Adds the Standing Racking tool's own catalog of individually-added,
+    // auto-labeled items (B1, U1, D1, O1...) that a Bay Configuration is now
+    // built FROM, rather than typed in by hand. Local only, same reasoning
+    // as standingMaterialCounts/bayConfigurations/rackRows above.
+    this.version(30).stores({
+      sites: 'id, name, createdAt, syncStatus',
+      areas: 'id, siteId, name, assignedTo, status, createdAt',
+      pickerOptions: 'id, fieldType, value, [fieldType+value]',
+      beams:
+        'id, siteId, areaId, condition, manufacturer, style, color, length, width, step, pinCount, syncStatus, createdAt',
+      uprights:
+        'id, siteId, areaId, condition, manufacturer, style, weldedOrBolted, height, width, gauge, syncStatus, createdAt',
+      wireDecks:
+        'id, siteId, areaId, condition, length, width, channelSize, syncStatus, createdAt',
+      miscItems: 'id, siteId, areaId, condition, syncStatus, createdAt',
+      photos: 'id, itemType, itemId, uploadStatus, createdAt',
+      photoBlobs: 'id',
+      projectPhotos: 'id, siteId, uploadStatus, createdAt',
+      projectPhotoBlobs: 'id',
+      bolPhotos: 'id, bolId, uploadStatus, createdAt',
+      bolPhotoBlobs: 'id',
+      siteHeroPhotoBlobs: 'id',
+      pendingDeletes: 'id, table, recordId, deletedAt',
+      projects: 'id, name, createdAt, syncStatus',
+      billsOfLading: 'id, siteId, createdAt, syncStatus',
+      customerSheets: 'id, siteId, createdAt, syncStatus',
+      salesOrderLineItems: 'id, soNumber, status, tiedSiteId, syncStatus, createdAt',
+      salesOrderSchedules: 'id, soNumber, siteId, [soNumber+siteId], syncStatus, createdAt',
+      salesQuotes: 'id, createdById, canceledAt, syncStatus, createdAt',
+      salesQuoteLineItems: 'id, quoteId, siteId, itemType, syncStatus, createdAt',
+      inventoryTransfers: 'id, fromSiteId, toSiteId, syncStatus, createdAt',
+      projectJobSites: 'id, projectId, linkedSiteId, syncStatus, createdAt',
+      materialNeeds: 'id, projectId, jobSiteId, itemType, syncStatus, createdAt',
+      materialNeedAllocations: 'id, materialNeedId, projectId, siteId, syncStatus, tiedAt',
+      bulletinPosts: 'id, authorEmail, syncStatus, createdAt',
+      bulletinComments: 'id, postId, authorEmail, syncStatus, createdAt',
+      bulletinPostPhotos: 'id, postId, uploadStatus, createdAt',
+      bulletinPostPhotoBlobs: 'id',
+      standingMaterialCounts: 'id, createdAt',
+      bayConfigurations: 'id, standingCountId, createdAt',
+      rackRows: 'id, standingCountId, createdAt',
+      salesOrderDiscrepancies: 'id, soNumber, createdAt',
+      processedChangeLogKeys: 'id',
+      recounts: 'id, siteId, status, startedAt',
+      recountLineItems: 'id, recountId, siteId, itemType, createdAt',
+      standingRackingItems: 'id, standingCountId, itemType, createdAt',
+    })
+
+    // Bay Configuration labels switched from "Bay Configuration N" to "TN"
+    // (same counting convention as the item labels B1/U1/D1/O1) — rename
+    // anything already saved under the old pattern so it matches.
+    this.version(31).stores({
+      sites: 'id, name, createdAt, syncStatus',
+      areas: 'id, siteId, name, assignedTo, status, createdAt',
+      pickerOptions: 'id, fieldType, value, [fieldType+value]',
+      beams:
+        'id, siteId, areaId, condition, manufacturer, style, color, length, width, step, pinCount, syncStatus, createdAt',
+      uprights:
+        'id, siteId, areaId, condition, manufacturer, style, weldedOrBolted, height, width, gauge, syncStatus, createdAt',
+      wireDecks:
+        'id, siteId, areaId, condition, length, width, channelSize, syncStatus, createdAt',
+      miscItems: 'id, siteId, areaId, condition, syncStatus, createdAt',
+      photos: 'id, itemType, itemId, uploadStatus, createdAt',
+      photoBlobs: 'id',
+      projectPhotos: 'id, siteId, uploadStatus, createdAt',
+      projectPhotoBlobs: 'id',
+      bolPhotos: 'id, bolId, uploadStatus, createdAt',
+      bolPhotoBlobs: 'id',
+      siteHeroPhotoBlobs: 'id',
+      pendingDeletes: 'id, table, recordId, deletedAt',
+      projects: 'id, name, createdAt, syncStatus',
+      billsOfLading: 'id, siteId, createdAt, syncStatus',
+      customerSheets: 'id, siteId, createdAt, syncStatus',
+      salesOrderLineItems: 'id, soNumber, status, tiedSiteId, syncStatus, createdAt',
+      salesOrderSchedules: 'id, soNumber, siteId, [soNumber+siteId], syncStatus, createdAt',
+      salesQuotes: 'id, createdById, canceledAt, syncStatus, createdAt',
+      salesQuoteLineItems: 'id, quoteId, siteId, itemType, syncStatus, createdAt',
+      inventoryTransfers: 'id, fromSiteId, toSiteId, syncStatus, createdAt',
+      projectJobSites: 'id, projectId, linkedSiteId, syncStatus, createdAt',
+      materialNeeds: 'id, projectId, jobSiteId, itemType, syncStatus, createdAt',
+      materialNeedAllocations: 'id, materialNeedId, projectId, siteId, syncStatus, tiedAt',
+      bulletinPosts: 'id, authorEmail, syncStatus, createdAt',
+      bulletinComments: 'id, postId, authorEmail, syncStatus, createdAt',
+      bulletinPostPhotos: 'id, postId, uploadStatus, createdAt',
+      bulletinPostPhotoBlobs: 'id',
+      standingMaterialCounts: 'id, createdAt',
+      bayConfigurations: 'id, standingCountId, createdAt',
+      rackRows: 'id, standingCountId, createdAt',
+      salesOrderDiscrepancies: 'id, soNumber, createdAt',
+      processedChangeLogKeys: 'id',
+      recounts: 'id, siteId, status, startedAt',
+      recountLineItems: 'id, recountId, siteId, itemType, createdAt',
+      standingRackingItems: 'id, standingCountId, itemType, createdAt',
+    }).upgrade(async (tx) => {
+      await tx
+        .table('bayConfigurations')
+        .toCollection()
+        .modify((config) => {
+          const match = /^Bay Configuration (\d+)$/.exec(config.name)
+          if (match) config.name = `T${match[1]}`
+        })
+    })
+
+    // New tables only — rackRowPhotos/rackRowPhotoBlobs, for the "Take
+    // Photo" button on a row's card. Local-only, like rackRows itself.
+    this.version(32).stores({
+      sites: 'id, name, createdAt, syncStatus',
+      areas: 'id, siteId, name, assignedTo, status, createdAt',
+      pickerOptions: 'id, fieldType, value, [fieldType+value]',
+      beams:
+        'id, siteId, areaId, condition, manufacturer, style, color, length, width, step, pinCount, syncStatus, createdAt',
+      uprights:
+        'id, siteId, areaId, condition, manufacturer, style, weldedOrBolted, height, width, gauge, syncStatus, createdAt',
+      wireDecks:
+        'id, siteId, areaId, condition, length, width, channelSize, syncStatus, createdAt',
+      miscItems: 'id, siteId, areaId, condition, syncStatus, createdAt',
+      photos: 'id, itemType, itemId, uploadStatus, createdAt',
+      photoBlobs: 'id',
+      projectPhotos: 'id, siteId, uploadStatus, createdAt',
+      projectPhotoBlobs: 'id',
+      bolPhotos: 'id, bolId, uploadStatus, createdAt',
+      bolPhotoBlobs: 'id',
+      siteHeroPhotoBlobs: 'id',
+      pendingDeletes: 'id, table, recordId, deletedAt',
+      projects: 'id, name, createdAt, syncStatus',
+      billsOfLading: 'id, siteId, createdAt, syncStatus',
+      customerSheets: 'id, siteId, createdAt, syncStatus',
+      salesOrderLineItems: 'id, soNumber, status, tiedSiteId, syncStatus, createdAt',
+      salesOrderSchedules: 'id, soNumber, siteId, [soNumber+siteId], syncStatus, createdAt',
+      salesQuotes: 'id, createdById, canceledAt, syncStatus, createdAt',
+      salesQuoteLineItems: 'id, quoteId, siteId, itemType, syncStatus, createdAt',
+      inventoryTransfers: 'id, fromSiteId, toSiteId, syncStatus, createdAt',
+      projectJobSites: 'id, projectId, linkedSiteId, syncStatus, createdAt',
+      materialNeeds: 'id, projectId, jobSiteId, itemType, syncStatus, createdAt',
+      materialNeedAllocations: 'id, materialNeedId, projectId, siteId, syncStatus, tiedAt',
+      bulletinPosts: 'id, authorEmail, syncStatus, createdAt',
+      bulletinComments: 'id, postId, authorEmail, syncStatus, createdAt',
+      bulletinPostPhotos: 'id, postId, uploadStatus, createdAt',
+      bulletinPostPhotoBlobs: 'id',
+      standingMaterialCounts: 'id, createdAt',
+      bayConfigurations: 'id, standingCountId, createdAt',
+      rackRows: 'id, standingCountId, createdAt',
+      rackRowPhotos: 'id, rackRowId, createdAt',
+      rackRowPhotoBlobs: 'id',
+      salesOrderDiscrepancies: 'id, soNumber, createdAt',
+      processedChangeLogKeys: 'id',
+      recounts: 'id, siteId, status, startedAt',
+      recountLineItems: 'id, recountId, siteId, itemType, createdAt',
+      standingRackingItems: 'id, standingCountId, itemType, createdAt',
+    })
+
+    // New tables only — standingSitePhotoBlobs (one hero photo per count,
+    // same shape as siteHeroPhotoBlobs) and standingProjectPhotos/Blobs (a
+    // photo gallery per count, same shape as projectPhotos). Local-only,
+    // like standingMaterialCounts itself.
+    this.version(33).stores({
+      sites: 'id, name, createdAt, syncStatus',
+      areas: 'id, siteId, name, assignedTo, status, createdAt',
+      pickerOptions: 'id, fieldType, value, [fieldType+value]',
+      beams:
+        'id, siteId, areaId, condition, manufacturer, style, color, length, width, step, pinCount, syncStatus, createdAt',
+      uprights:
+        'id, siteId, areaId, condition, manufacturer, style, weldedOrBolted, height, width, gauge, syncStatus, createdAt',
+      wireDecks:
+        'id, siteId, areaId, condition, length, width, channelSize, syncStatus, createdAt',
+      miscItems: 'id, siteId, areaId, condition, syncStatus, createdAt',
+      photos: 'id, itemType, itemId, uploadStatus, createdAt',
+      photoBlobs: 'id',
+      projectPhotos: 'id, siteId, uploadStatus, createdAt',
+      projectPhotoBlobs: 'id',
+      bolPhotos: 'id, bolId, uploadStatus, createdAt',
+      bolPhotoBlobs: 'id',
+      siteHeroPhotoBlobs: 'id',
+      pendingDeletes: 'id, table, recordId, deletedAt',
+      projects: 'id, name, createdAt, syncStatus',
+      billsOfLading: 'id, siteId, createdAt, syncStatus',
+      customerSheets: 'id, siteId, createdAt, syncStatus',
+      salesOrderLineItems: 'id, soNumber, status, tiedSiteId, syncStatus, createdAt',
+      salesOrderSchedules: 'id, soNumber, siteId, [soNumber+siteId], syncStatus, createdAt',
+      salesQuotes: 'id, createdById, canceledAt, syncStatus, createdAt',
+      salesQuoteLineItems: 'id, quoteId, siteId, itemType, syncStatus, createdAt',
+      inventoryTransfers: 'id, fromSiteId, toSiteId, syncStatus, createdAt',
+      projectJobSites: 'id, projectId, linkedSiteId, syncStatus, createdAt',
+      materialNeeds: 'id, projectId, jobSiteId, itemType, syncStatus, createdAt',
+      materialNeedAllocations: 'id, materialNeedId, projectId, siteId, syncStatus, tiedAt',
+      bulletinPosts: 'id, authorEmail, syncStatus, createdAt',
+      bulletinComments: 'id, postId, authorEmail, syncStatus, createdAt',
+      bulletinPostPhotos: 'id, postId, uploadStatus, createdAt',
+      bulletinPostPhotoBlobs: 'id',
+      standingMaterialCounts: 'id, createdAt',
+      standingSitePhotoBlobs: 'id',
+      standingProjectPhotos: 'id, standingCountId, createdAt',
+      standingProjectPhotoBlobs: 'id',
+      bayConfigurations: 'id, standingCountId, createdAt',
+      rackRows: 'id, standingCountId, createdAt',
+      rackRowPhotos: 'id, rackRowId, createdAt',
+      rackRowPhotoBlobs: 'id',
+      salesOrderDiscrepancies: 'id, soNumber, createdAt',
+      processedChangeLogKeys: 'id',
+      recounts: 'id, siteId, status, startedAt',
+      recountLineItems: 'id, recountId, siteId, itemType, createdAt',
+      standingRackingItems: 'id, standingCountId, itemType, createdAt',
+    })
+
+    // New table only — rowGroups, for back-to-back (double/triple) rows
+    // with shared tie/spacer hardware between them. Local-only, like
+    // rackRows itself. rowIds is a multiEntry index (the `*` prefix) so a
+    // row's groups can be looked up by its own id (removeRowFromGroups).
+    this.version(34).stores({
+      sites: 'id, name, createdAt, syncStatus',
+      areas: 'id, siteId, name, assignedTo, status, createdAt',
+      pickerOptions: 'id, fieldType, value, [fieldType+value]',
+      beams:
+        'id, siteId, areaId, condition, manufacturer, style, color, length, width, step, pinCount, syncStatus, createdAt',
+      uprights:
+        'id, siteId, areaId, condition, manufacturer, style, weldedOrBolted, height, width, gauge, syncStatus, createdAt',
+      wireDecks:
+        'id, siteId, areaId, condition, length, width, channelSize, syncStatus, createdAt',
+      miscItems: 'id, siteId, areaId, condition, syncStatus, createdAt',
+      photos: 'id, itemType, itemId, uploadStatus, createdAt',
+      photoBlobs: 'id',
+      projectPhotos: 'id, siteId, uploadStatus, createdAt',
+      projectPhotoBlobs: 'id',
+      bolPhotos: 'id, bolId, uploadStatus, createdAt',
+      bolPhotoBlobs: 'id',
+      siteHeroPhotoBlobs: 'id',
+      pendingDeletes: 'id, table, recordId, deletedAt',
+      projects: 'id, name, createdAt, syncStatus',
+      billsOfLading: 'id, siteId, createdAt, syncStatus',
+      customerSheets: 'id, siteId, createdAt, syncStatus',
+      salesOrderLineItems: 'id, soNumber, status, tiedSiteId, syncStatus, createdAt',
+      salesOrderSchedules: 'id, soNumber, siteId, [soNumber+siteId], syncStatus, createdAt',
+      salesQuotes: 'id, createdById, canceledAt, syncStatus, createdAt',
+      salesQuoteLineItems: 'id, quoteId, siteId, itemType, syncStatus, createdAt',
+      inventoryTransfers: 'id, fromSiteId, toSiteId, syncStatus, createdAt',
+      projectJobSites: 'id, projectId, linkedSiteId, syncStatus, createdAt',
+      materialNeeds: 'id, projectId, jobSiteId, itemType, syncStatus, createdAt',
+      materialNeedAllocations: 'id, materialNeedId, projectId, siteId, syncStatus, tiedAt',
+      bulletinPosts: 'id, authorEmail, syncStatus, createdAt',
+      bulletinComments: 'id, postId, authorEmail, syncStatus, createdAt',
+      bulletinPostPhotos: 'id, postId, uploadStatus, createdAt',
+      bulletinPostPhotoBlobs: 'id',
+      standingMaterialCounts: 'id, createdAt',
+      standingSitePhotoBlobs: 'id',
+      standingProjectPhotos: 'id, standingCountId, createdAt',
+      standingProjectPhotoBlobs: 'id',
+      bayConfigurations: 'id, standingCountId, createdAt',
+      rackRows: 'id, standingCountId, createdAt',
+      rackRowPhotos: 'id, rackRowId, createdAt',
+      rackRowPhotoBlobs: 'id',
+      rowGroups: 'id, standingCountId, createdAt, *rowIds',
+      salesOrderDiscrepancies: 'id, soNumber, createdAt',
+      processedChangeLogKeys: 'id',
+      recounts: 'id, siteId, status, startedAt',
+      recountLineItems: 'id, recountId, siteId, itemType, createdAt',
+      standingRackingItems: 'id, standingCountId, itemType, createdAt',
     })
   }
 }

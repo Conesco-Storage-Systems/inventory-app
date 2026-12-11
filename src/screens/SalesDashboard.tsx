@@ -1,5 +1,6 @@
 import { useLiveQuery } from 'dexie-react-hooks'
 import { Link } from 'react-router-dom'
+import BulletinBoardNavLink from '../components/BulletinBoardNavLink'
 import CreateSalesQuoteDialog from '../components/CreateSalesQuoteDialog'
 import { listMySalesQuotes } from '../db/salesQuotes'
 import { useRole } from '../state/RoleContext'
@@ -34,11 +35,7 @@ export default function SalesDashboard() {
           <Link className="tab-nav-link" to="/projects">
             Project Management
           </Link>
-          {permissions.viewBulletinBoard && (
-            <Link className="tab-nav-link" to="/bulletin-board">
-              Bulletin Board
-            </Link>
-          )}
+          <BulletinBoardNavLink />
           {permissions.viewCountingTools && (
             <Link className="tab-nav-link" to="/counting-tools">
               Counting Tools

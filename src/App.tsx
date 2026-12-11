@@ -34,6 +34,8 @@ import SelectSoItemsForBol from './screens/SelectSoItemsForBol'
 import SharedItemView from './screens/SharedItemView'
 import StandingRacking from './screens/StandingRacking'
 import StandingRackingDetail from './screens/StandingRackingDetail'
+import StandingRackingNewItem from './screens/StandingRackingNewItem'
+import StandingRackingProjectImages from './screens/StandingRackingProjectImages'
 import UnloadingTrucks from './screens/UnloadingTrucks'
 import ViewBillOfLading from './screens/ViewBillOfLading'
 import ViewInventoryTransfer from './screens/ViewInventoryTransfer'
@@ -67,6 +69,11 @@ function GatedApp() {
         <Route path="/counting-tools/unloading-trucks" element={<UnloadingTrucks />} />
         <Route path="/counting-tools/standing-racking" element={<StandingRacking />} />
         <Route path="/counting-tools/standing-racking/:countId" element={<StandingRackingDetail />} />
+        <Route path="/counting-tools/standing-racking/:countId/items/new" element={<StandingRackingNewItem />} />
+        <Route
+          path="/counting-tools/standing-racking/:countId/project-images"
+          element={<StandingRackingProjectImages />}
+        />
         <Route path="/sales-quotes/:quoteId" element={<ViewSalesQuote />} />
         <Route path="/sales-quotes/:quoteId/generate" element={<GenerateSalesQuote />} />
         <Route path="/sales-quotes/:quoteId/customer-sheet" element={<GenerateQuoteCustomerSheet />} />

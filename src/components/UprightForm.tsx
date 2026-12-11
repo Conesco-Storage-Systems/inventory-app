@@ -122,9 +122,13 @@ interface UprightFormProps {
   value: UprightDraft
   onChange: (next: UprightDraft) => void
   siteId?: string
+  // Lets a specific screen (e.g. Standing Racking's Add Item) drop fields
+  // that don't apply there, without affecting every other place this form
+  // is used (the real Add Item flow, Recount).
+  hideFields?: UprightFieldKey[]
 }
 
-export default function UprightForm({ value, onChange, siteId }: UprightFormProps) {
+export default function UprightForm({ value, onChange, siteId, hideFields = [] }: UprightFormProps) {
   const { order, locked, setLocked, moveField } = useFieldOrder<UprightFieldKey>(
     'uprightFieldOrder',
     DEFAULT_UPRIGHT_FIELD_ORDER,
@@ -389,7 +393,7 @@ export default function UprightForm({ value, onChange, siteId }: UprightFormProp
         {!locked && <span className="field-order-hint">Drag a section by its handle to reorder.</span>}
       </div>
 
-      {order.map((key) => (
+      {order.filter((key) => !hideFields.includes(key)).map((key) => (
         <DraggableField
           key={key}
           fieldKey={key}

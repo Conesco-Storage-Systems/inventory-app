@@ -3,6 +3,7 @@ import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { db } from '../db/db'
 import AddLocationDialog from '../components/AddLocationDialog'
+import BulletinBoardNavLink from '../components/BulletinBoardNavLink'
 import DeleteLocationDialog from '../components/DeleteLocationDialog'
 import MarkInactiveDialog from '../components/MarkInactiveDialog'
 import { useRole } from '../state/RoleContext'
@@ -41,11 +42,7 @@ export default function LocationsList() {
           <Link className="tab-nav-link" to="/projects">
             Project Management
           </Link>
-          {permissions.viewBulletinBoard && (
-            <Link className="tab-nav-link" to="/bulletin-board">
-              Bulletin Board
-            </Link>
-          )}
+          <BulletinBoardNavLink />
           {permissions.viewCountingTools && (
             <Link className="tab-nav-link" to="/counting-tools">
               Counting Tools

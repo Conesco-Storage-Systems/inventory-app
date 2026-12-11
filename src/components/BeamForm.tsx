@@ -105,9 +105,13 @@ interface BeamFormProps {
   value: BeamDraft
   onChange: (next: BeamDraft) => void
   siteId?: string
+  // Lets a specific screen (e.g. Standing Racking's Add Item) drop fields
+  // that don't apply there, without affecting every other place this form
+  // is used (the real Add Item flow, Recount).
+  hideFields?: BeamFieldKey[]
 }
 
-export default function BeamForm({ value, onChange, siteId }: BeamFormProps) {
+export default function BeamForm({ value, onChange, siteId, hideFields = [] }: BeamFormProps) {
   const { order, locked, setLocked, moveField } = useFieldOrder<BeamFieldKey>(
     'beamFieldOrder',
     DEFAULT_BEAM_FIELD_ORDER,
@@ -340,7 +344,7 @@ export default function BeamForm({ value, onChange, siteId }: BeamFormProps) {
         {!locked && <span className="field-order-hint">Drag a section by its handle to reorder.</span>}
       </div>
 
-      {order.map((key) => (
+      {order.filter((key) => !hideFields.includes(key)).map((key) => (
         <DraggableField
           key={key}
           fieldKey={key}

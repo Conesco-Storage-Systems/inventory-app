@@ -4,6 +4,7 @@ import { Link, useNavigate } from 'react-router-dom'
 import { db } from '../db/db'
 import { canSeeProject } from '../db/projects'
 import AddProjectDialog from '../components/AddProjectDialog'
+import BulletinBoardNavLink from '../components/BulletinBoardNavLink'
 import DeleteProjectDialog from '../components/DeleteProjectDialog'
 import MarkProjectInactiveDialog from '../components/MarkProjectInactiveDialog'
 import { useRole } from '../state/RoleContext'
@@ -31,11 +32,7 @@ export default function ProjectsList() {
       {canEditProjects && (
         <nav className="tab-nav">
           <div className="tab-nav-tabs">
-            {permissions.viewBulletinBoard && (
-              <Link className="tab-nav-link" to="/bulletin-board">
-                Bulletin Board
-              </Link>
-            )}
+            <BulletinBoardNavLink />
             {permissions.viewCountingTools && (
               <Link className="tab-nav-link" to="/counting-tools">
                 Counting Tools

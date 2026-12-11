@@ -6,6 +6,7 @@ interface ColumnValueFilterDialogProps {
   options: string[]
   selected: Set<string>
   onToggle: (value: string) => void
+  onSelectAll: (selectAll: boolean) => void
   onClear: () => void
   onClose: () => void
 }
@@ -15,6 +16,7 @@ export default function ColumnValueFilterDialog({
   options,
   selected,
   onToggle,
+  onSelectAll,
   onClear,
   onClose,
 }: ColumnValueFilterDialogProps) {
@@ -28,7 +30,7 @@ export default function ColumnValueFilterDialog({
     <dialog ref={dialogRef} className="location-dialog column-value-filter-dialog" onClose={onClose}>
       <h2>Filter: {title}</h2>
       <div className="column-value-filter-list">
-        <FilterOptionList options={options} selected={selected} onToggle={onToggle} />
+        <FilterOptionList options={options} selected={selected} onToggle={onToggle} onToggleAll={onSelectAll} />
       </div>
       <div className="dialog-actions">
         {selected.size > 0 && (

@@ -2,6 +2,7 @@ import { useLiveQuery } from 'dexie-react-hooks'
 import { useState } from 'react'
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
 import ConfirmDeleteDialog from '../components/ConfirmDeleteDialog'
+import MarkSoShippedDialog from '../components/MarkSoShippedDialog'
 import ScheduleShipmentDialog from '../components/ScheduleShipmentDialog'
 import { db } from '../db/db'
 import {
@@ -45,6 +46,20 @@ export default function ViewSalesOrder() {
   const isShipped = lineItems.some((li) => (shippedByLineItem.get(li.id) ?? 0) > 0)
   const [confirmingDelete, setConfirmingDelete] = useState(false)
 
+  // What "Generate BOL" and "Mark as Shipped" both build their Bill of
+  // Lading line items from — whatever's still owed on this Sales Order,
+  // each carrying its originating line item's id so a later shipped BOL
+  // can be matched back to it (sumShippedQuantity above).
+  const remainingSoLineItemsForBol: SoLineItemForBol[] = lineItems
+    .map((li) => ({
+      id: li.id,
+      soNumber: li.soNumber,
+      item: li.tiedItemType ? ITEM_TYPE_LABELS[li.tiedItemType] : '',
+      description: li.tiedDescription,
+      qty: li.quantityOrdered - (shippedByLineItem.get(li.id) ?? 0),
+    }))
+    .filter((li) => li.qty > 0)
+
   // Every shipped BOL generated from this Sales Order at this location, so
   // any of them can be opened again later — not just the most recent one,
   // since a partially shipped order can end up with more than one. A BOL
@@ -72,17 +87,12 @@ export default function ViewSalesOrder() {
 
   function handleGenerateBol() {
     if (!siteId || !soNumber) return
-    const soLineItems: SoLineItemForBol[] = lineItems
-      .map((li) => ({
-        id: li.id,
-        soNumber: li.soNumber,
-        item: li.tiedItemType ? ITEM_TYPE_LABELS[li.tiedItemType] : '',
-        description: li.tiedDescription,
-        qty: li.quantityOrdered - (shippedByLineItem.get(li.id) ?? 0),
-      }))
-      .filter((li) => li.qty > 0)
     navigate(`/locations/${siteId}/bol/new`, {
-      state: { soLineItems, backTo: routerLocation.pathname, backLabel: `Sales Order ${formatSoNumber(soNumber)}` },
+      state: {
+        soLineItems: remainingSoLineItemsForBol,
+        backTo: routerLocation.pathname,
+        backLabel: `Sales Order ${formatSoNumber(soNumber)}`,
+      },
     })
   }
 
@@ -105,6 +115,16 @@ export default function ViewSalesOrder() {
               <button type="button" onClick={handleGenerateBol} disabled={!hasRemainingToShip}>
                 Generate BOL
               </button>
+            )}
+            {permissions.generateBillOfLading && siteId && (
+              <MarkSoShippedDialog
+                soNumber={soNumber ?? ''}
+                siteId={siteId}
+                siteName={site?.name ?? ''}
+                siteAddress={site?.address ?? ''}
+                lineItems={remainingSoLineItemsForBol}
+                disabled={!hasRemainingToShip}
+              />
             )}
             {permissions.manageSalesOrders && (
               <button type="button" onClick={() => setConfirmingDelete(true)} disabled={lineItems.length === 0}>

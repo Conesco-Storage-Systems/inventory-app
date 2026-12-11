@@ -75,9 +75,13 @@ interface MiscItemFormProps {
   value: MiscItemDraft
   onChange: (next: MiscItemDraft) => void
   siteId?: string
+  // Lets a specific screen (e.g. Standing Racking's Add Item) drop fields
+  // that don't apply there, without affecting every other place this form
+  // is used (the real Add Item flow, Recount).
+  hideFields?: MiscItemFieldKey[]
 }
 
-export default function MiscItemForm({ value, onChange, siteId }: MiscItemFormProps) {
+export default function MiscItemForm({ value, onChange, siteId, hideFields = [] }: MiscItemFormProps) {
   const { order, locked, setLocked, moveField } = useFieldOrder<MiscItemFieldKey>(
     'miscItemFieldOrder',
     DEFAULT_MISC_ITEM_FIELD_ORDER,
@@ -218,7 +222,7 @@ export default function MiscItemForm({ value, onChange, siteId }: MiscItemFormPr
         {!locked && <span className="field-order-hint">Drag a section by its handle to reorder.</span>}
       </div>
 
-      {order.map((key) => (
+      {order.filter((key) => !hideFields.includes(key)).map((key) => (
         <DraggableField
           key={key}
           fieldKey={key}

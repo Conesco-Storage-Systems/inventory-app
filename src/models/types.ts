@@ -80,52 +80,91 @@ export interface StandingMaterialCount {
   updatedAt: number
 }
 
+// One individually-added, auto-labeled material (B1, U1, D1, O1...) that a
+// Bay Configuration is built FROM — scoped to a single StandingMaterialCount,
+// never shared across counts, and never affecting real inventory. Carries
+// every item-type field, same flat-record convention as RecountLineItem
+// (only the fields relevant to itemType are populated), since it's built
+// from the exact same Beam/Upright/WireDeck/MiscItemForm components.
+// quantity/bundleSize/zone/notes/costPer/sellPer ride along for form
+// fidelity but aren't used by Bay Configuration math — only the physical-
+// spec fields and condition are.
+export interface StandingRackingItem {
+  id: string
+  standingCountId: string
+  itemType: ItemType
+  label: string
+  quantity: number
+  condition: string
+  bundleSize: string
+  zone: string
+  notes: string
+  costPer: number
+  sellPer: number
+  photoIds: string[]
+  // Beam + Upright
+  color: string
+  style: string
+  stamp: string
+  // Beam (shares width with others)
+  length: string
+  width: string
+  pinCount: string
+  stickers: string
+  step: string
+  // Upright
+  height: string
+  columnLength: string
+  columnWidth: string
+  footplateLength: string
+  footplateWidth: string
+  footplateThickness: string
+  anchorHoleCount: string
+  holeSize: string
+  gauge: string
+  // Wire Deck
+  channelCount: string
+  wireDeckStyle: string[]
+  // Misc ("Other")
+  description: string
+  itemDescription: string
+  createdAt: number
+  updatedAt: number
+}
+
+// One level of a bay — its own beam + wire deck + deck count, so a bay
+// whose beams/decks differ by level (e.g. a heavier beam on the bottom
+// level) is just two of these rather than a special case.
+export interface BayConfigurationLevel {
+  id: string
+  beamItemId: string
+  deckItemId: string
+  decksPerLevel: number
+}
+
+// A countable accessory for this bay (e.g. wall ties, end caps) — counted
+// into row/site totals the same as uprights/beams/decks.
+export interface BayConfigurationOtherItem {
+  id: string
+  itemId: string
+  quantityPerBay: number
+}
+
 // A reusable spec for "one bay" of a standing rack row — scoped to a single
 // StandingMaterialCount, never shared across counts. A Row is built by
 // saying how many bays of each configuration it has (plus optional
 // Transition Bay overrides at configuration boundaries), and the material
-// math is derived from these specs rather than counted piece by piece.
-// Only physical-identity fields live here — no quantity/cost/sell/stamp/
-// zone/photos, since a configuration isn't an inventory record itself.
+// math is derived from these specs (by resolving each reference against
+// this count's own StandingRackingItems) rather than counted piece by
+// piece. Uprights stay a single type per configuration — the shared-frame
+// math at bay/segment boundaries assumes one upright spec per side.
 export interface BayConfiguration {
   id: string
   standingCountId: string
   name: string
-  upright: {
-    style: string
-    width: string
-    height: string
-    columnLength: string
-    columnWidth: string
-    footplateLength: string
-    footplateWidth: string
-    footplateThickness: string
-    anchorHoleCount: string
-    holeSize: string
-    gauge: string
-    color: string
-    condition: string
-  }
-  beam: {
-    // How many beam levels one bay has — every level uses this same beam
-    // spec for now (no per-level variation yet).
-    levelCount: string
-    length: string
-    step: string
-    color: string
-    pinCount: string
-    style: string
-    stickers: string
-    condition: string
-  }
-  deck: {
-    decksPerLevel: string
-    length: string
-    width: string
-    channelCount: string
-    style: string
-    condition: string
-  }
+  uprightItemId: string
+  levels: BayConfigurationLevel[]
+  otherItems: BayConfigurationOtherItem[]
   createdAt: number
   updatedAt: number
 }
@@ -155,6 +194,51 @@ export interface RackRow {
   transitionOverrides: number[]
   createdAt: number
   updatedAt: number
+}
+
+// A photo taken while counting a row (e.g. a label, damage, a landmark to
+// mark where counting left off) — kept against the row itself rather than
+// any one item. Local only, like RackRow itself: no uploadStatus/remoteUrl,
+// no sync table.
+export interface RackRowPhoto {
+  id: string
+  rackRowId: string
+  createdAt: number
+}
+
+// Back-to-back rows (double/triple rows with no walkway between them,
+// sometimes tied together with extra hardware) are grouped here so that
+// hardware only has to be specified once per junction, not duplicated onto
+// every row in the group. junctions[i] is the hardware between rowIds[i]
+// and rowIds[i+1] — always rowIds.length - 1 entries, in the physical order
+// the rows were selected in (so a triple row's middle row gets its own
+// junction on each side). A row belongs to at most one group.
+export interface RowGroupJunction {
+  id: string
+  itemId: string
+  quantityPerBay: number
+}
+
+export interface RowGroup {
+  id: string
+  standingCountId: string
+  rowIds: string[]
+  junctions: RowGroupJunction[]
+  createdAt: number
+  updatedAt: number
+}
+
+// A "Project Images" gallery attached to a Standing Racking count — same
+// concept as the project-images gallery a real Site has (see ProjectPhoto),
+// but scoped to standingCountId since a count is freestanding and never
+// backed by a real Site record. The count's single "site photo" needs no
+// type of its own: it's a PhotoBlob keyed directly by standingCountId, the
+// same way a Site's hero photo is a PhotoBlob keyed by siteId. Local only,
+// like the count itself: no uploadStatus/remoteUrl, no sync table.
+export interface StandingProjectPhoto {
+  id: string
+  standingCountId: string
+  createdAt: number
 }
 
 export interface Project {
